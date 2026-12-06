@@ -21,9 +21,8 @@ const getJsonBuildValue = (value) => {
 };
 
 export function colName(prefix, options) {
-  if (!Object.hasOwn(options.schema.types, prefix)) {
+  if (!Object.hasOwn(options.schema.types, prefix))
     throw Error(`pg.no_column ${prefix}`);
-  }
   return raw(prefix);
 }
 
