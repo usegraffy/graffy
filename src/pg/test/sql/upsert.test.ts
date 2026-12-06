@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import sql from 'sql-template-tag';
 import { patch, put } from '../../sql/upsert.ts';
@@ -183,6 +184,22 @@ describe('byArg', () => {
         ${'{"email":"world"}'}::jsonb AS "$key",
         current_timestamp AS "$ver",
         array[ ${'post'}::text, "id" ]::text[] AS "$ref"`,
+    );
+  });
+
+  test('put_unknown_conflict_column_throws', () => {
+    assert.throws(
+      () =>
+        put(
+          [
+            [
+              { $put: true, id: 'post22', name: 'hello' },
+              { 'config.x") DO NOTHING --': '1' },
+            ],
+          ],
+          options,
+        ),
+      /pg\.no_column/,
     );
   });
 });

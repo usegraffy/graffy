@@ -20,8 +20,10 @@ const getJsonBuildValue = (value) => {
   return sql`${JSON.stringify(stripAttributes(value))}::jsonb`;
 };
 
-function colName(prefix, options) {
-  if (!options.schema.types[prefix]) throw Error(`pg.no_column ${prefix}`);
+export function colName(prefix, options) {
+  if (!Object.hasOwn(options.schema.types, prefix)) {
+    throw Error(`pg.no_column ${prefix}`);
+  }
   return raw(prefix);
 }
 
@@ -39,20 +41,24 @@ export const lookup = (prop, options) => {
   throw Error(`pg.cannot_lookup ${prop}`);
 };
 
-const lookupNumeric = (prop) => {
+const lookupNumeric = (prop, options) => {
   const [prefix, ...suffix] = prop.split('.');
-  return suffix.length
-    ? sql`CASE WHEN "${raw(prefix)}" #> ${suffix} = 'null'::jsonb
-      THEN 0 ELSE ("${raw(prefix)}" #> ${suffix})::numeric END`
-    : sql`"${raw(prefix)}"`;
+  const col = colName(prefix, options);
+  if (!suffix.length) return sql`"${col}"`;
+
+  if (options.schema.types[prefix] === 'jsonb') {
+    return sql`CASE WHEN "${col}" #> ${suffix} = 'null'::jsonb
+      THEN 0 ELSE ("${col}" #> ${suffix})::numeric END`;
+  }
+  throw Error(`pg.cannot_lookup ${prop}`);
 };
 
 const aggSql = {
-  $sum: (prop) => sql`sum((${lookupNumeric(prop)})::numeric)`,
+  $sum: (prop, options) => sql`sum((${lookupNumeric(prop, options)})::numeric)`,
   $card: (prop, options) => sql`count(distinct(${lookup(prop, options)}))`,
-  $avg: (prop) => sql`avg((${lookupNumeric(prop)})::numeric)`,
-  $max: (prop) => sql`max((${lookupNumeric(prop)})::numeric)`,
-  $min: (prop) => sql`min((${lookupNumeric(prop)})::numeric)`,
+  $avg: (prop, options) => sql`avg((${lookupNumeric(prop, options)})::numeric)`,
+  $max: (prop, options) => sql`max((${lookupNumeric(prop, options)})::numeric)`,
+  $min: (prop, options) => sql`min((${lookupNumeric(prop, options)})::numeric)`,
 };
 
 const getOptimisedJsonBuild = (object, path, parentPropertyName, options) => {
@@ -93,7 +99,7 @@ export const getSelectCols = (options, projection = null) => {
   for (const key in projection) {
     if (key === '$count') {
       sqls.push(sql`count(*) AS "$count"`);
-    } else if (aggSql[key]) {
+    } else if (Object.hasOwn(aggSql, key)) {
       const subSqls = [];
       for (const prop in projection[key]) {
         subSqls.push(sql`${prop}::text, ${aggSql[key](prop, options)}`);
@@ -102,7 +108,8 @@ export const getSelectCols = (options, projection = null) => {
         sql`jsonb_build_object(${join(subSqls, ', ')}) AS "${raw(key)}"`,
       );
     } else {
-      if (typeof projection[key] === 'object') {
+      const col = colName(key, options);
+      if (projection[key] && typeof projection[key] === 'object') {
         const optimisedJsonBuild = getOptimisedJsonBuild(
           projection[key],
           [],
@@ -111,10 +118,10 @@ export const getSelectCols = (options, projection = null) => {
         );
 
         sqls.push(
-          sql`jsonb_build_object(${join(optimisedJsonBuild, ', ')}) AS "${raw(key)}"`,
+          sql`jsonb_build_object(${join(optimisedJsonBuild, ', ')}) AS "${col}"`,
         );
       } else {
-        sqls.push(sql`"${raw(key)}"`);
+        sqls.push(sql`"${col}"`);
       }
     }
   }

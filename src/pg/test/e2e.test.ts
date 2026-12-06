@@ -1094,4 +1094,44 @@ describe('pg_e2e', () => {
       assert.ok(typeof result[0].plan['Execution Time'] === 'number');
     });
   });
+
+  test('rejects_unknown_projection_and_aggregate_columns', {
+    timeout: 30000,
+  }, async () => {
+    await store.write(['users', uuid()], {
+      name: 'alice',
+      email: 'alice@acme.co',
+      settings: { amount: 10 },
+      $put: true,
+    });
+
+    await assert.rejects(
+      store.read('users', {
+        $key: { $all: true },
+        id: true,
+        name: true,
+        'name", (SELECT "email" FROM "users" LIMIT 1) AS "name': true,
+      }),
+      /pg\.no_column/,
+    );
+
+    await assert.rejects(
+      store.read('users', {
+        $key: { $all: true },
+        id: true,
+        'settings.x", (SELECT "email" FROM "users" LIMIT 1) AS "name': {
+          a: true,
+        },
+      }),
+      /pg\.no_column/,
+    );
+
+    await assert.rejects(
+      store.read('users', {
+        $key: { $group: true },
+        $sum: { 'version")::numeric), (SELECT 1), sum(("version': true },
+      }),
+      /pg\.no_column/,
+    );
+  });
 });

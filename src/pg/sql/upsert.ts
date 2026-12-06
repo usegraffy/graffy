@@ -1,6 +1,6 @@
 import { isPlainObject } from '@graffy/common';
 import sql, { join, raw } from 'sql-template-tag';
-import { getInsert, getSelectCols, getUpdates } from './clauses.ts';
+import { colName, getInsert, getSelectCols, getUpdates } from './clauses.ts';
 import getArgSql from './getArgSql.ts';
 import { getIdMeta } from './getMeta.ts';
 
@@ -63,7 +63,7 @@ export function put(puts, options) {
 
     const { meta } = getArgSql(arg, options);
     const conflictTarget = join(
-      Object.keys(arg).map((col) => sql`"${raw(col)}"`),
+      Object.keys(arg).map((col) => sql`"${colName(col, options)}"`),
     );
     addSql([row], meta, conflictTarget);
   }
