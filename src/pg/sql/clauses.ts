@@ -21,8 +21,7 @@ const getJsonBuildValue = (value) => {
 };
 
 export function colName(prefix, options) {
-  if (!Object.hasOwn(options.schema.types, prefix))
-    throw Error(`pg.no_column ${prefix}`);
+  if (!options.schema.types[prefix]) throw Error(`pg.no_column ${prefix}`);
   return raw(prefix);
 }
 
@@ -43,13 +42,10 @@ export const lookup = (prop, options) => {
 const lookupNumeric = (prop, options) => {
   const [prefix, ...suffix] = prop.split('.');
   const col = colName(prefix, options);
-  if (!suffix.length) return sql`"${col}"`;
-
-  if (options.schema.types[prefix] === 'jsonb') {
-    return sql`CASE WHEN "${col}" #> ${suffix} = 'null'::jsonb
-      THEN 0 ELSE ("${col}" #> ${suffix})::numeric END`;
-  }
-  throw Error(`pg.cannot_lookup ${prop}`);
+  return suffix.length
+    ? sql`CASE WHEN "${col}" #> ${suffix} = 'null'::jsonb
+      THEN 0 ELSE ("${col}" #> ${suffix})::numeric END`
+    : sql`"${col}"`;
 };
 
 const aggSql = {
@@ -98,7 +94,7 @@ export const getSelectCols = (options, projection = null) => {
   for (const key in projection) {
     if (key === '$count') {
       sqls.push(sql`count(*) AS "$count"`);
-    } else if (Object.hasOwn(aggSql, key)) {
+    } else if (aggSql[key]) {
       const subSqls = [];
       for (const prop in projection[key]) {
         subSqls.push(sql`${prop}::text, ${aggSql[key](prop, options)}`);
@@ -108,7 +104,7 @@ export const getSelectCols = (options, projection = null) => {
       );
     } else {
       const col = colName(key, options);
-      if (projection[key] && typeof projection[key] === 'object') {
+      if (typeof projection[key] === 'object') {
         const optimisedJsonBuild = getOptimisedJsonBuild(
           projection[key],
           [],

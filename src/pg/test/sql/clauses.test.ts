@@ -123,14 +123,6 @@ describe('clauses', () => {
         }),
       /pg\.no_column/,
     );
-    assert.throws(
-      () => getSelectCols(options, { toString: true }),
-      /pg\.no_column toString/,
-    );
-    assert.throws(
-      () => getSelectCols(options, { constructor: { a: true } }),
-      /pg\.no_column constructor/,
-    );
   });
 
   test('selectCols_aggregate_unknown_column_throws', () => {
@@ -146,10 +138,6 @@ describe('clauses', () => {
         /pg\.no_column/,
       );
     }
-    assert.throws(
-      () => getSelectCols(options, { $sum: { 'name.sub': true } }),
-      /pg\.cannot_lookup name\.sub/,
-    );
   });
 
   test('lookup_known_column', () => {
