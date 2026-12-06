@@ -70,6 +70,76 @@ describe('clauses', () => {
     expectSql(query, sql`*`);
   });
 
+  test('selectCols_known_columns_and_aggregates', () => {
+    const options = {
+      schema: {
+        types: { a: 'int8', b: 'float', data: 'jsonb' },
+      },
+    };
+    expectSql(
+      getSelectCols(options, {
+        a: true,
+        data: { amount: true },
+        $count: true,
+        $sum: { a: true, 'data.amount': true },
+        $avg: { b: true },
+        $max: { a: true },
+        $min: { b: true },
+        $card: { a: true },
+      }),
+      sql`"a",
+        jsonb_build_object(${'amount'}::text, "data" #> ${['amount']}) AS "data",
+        count(*) AS "$count",
+        jsonb_build_object(
+          ${'a'}::text, sum(("a")::numeric),
+          ${'data.amount'}::text, sum((CASE WHEN "data" #> ${['amount']} = 'null'::jsonb
+            THEN 0 ELSE ("data" #> ${['amount']})::numeric END)::numeric)
+        ) AS "$sum",
+        jsonb_build_object(${'b'}::text, avg(("b")::numeric)) AS "$avg",
+        jsonb_build_object(${'a'}::text, max(("a")::numeric)) AS "$max",
+        jsonb_build_object(${'b'}::text, min(("b")::numeric)) AS "$min",
+        jsonb_build_object(${'a'}::text, count(distinct("a"))) AS "$card"`,
+    );
+  });
+
+  test('selectCols_unknown_column_throws', () => {
+    const options = {
+      schema: { types: { id: 'text', name: 'text', settings: 'jsonb' } },
+    };
+    assert.throws(
+      () =>
+        getSelectCols(options, {
+          id: true,
+          'name", (SELECT "secret" FROM "other" LIMIT 1) AS "name': true,
+        }),
+      /pg\.no_column/,
+    );
+    assert.throws(
+      () =>
+        getSelectCols(options, {
+          'settings.x", (SELECT "secret" FROM "other" LIMIT 1) AS "name': {
+            a: true,
+          },
+        }),
+      /pg\.no_column/,
+    );
+  });
+
+  test('selectCols_aggregate_unknown_column_throws', () => {
+    const options = {
+      schema: { types: { id: 'text', name: 'text', data: 'jsonb' } },
+    };
+    for (const agg of ['$sum', '$avg', '$max', '$min', '$card']) {
+      assert.throws(
+        () =>
+          getSelectCols(options, {
+            [agg]: { 'id")::numeric), (SELECT 1), sum(("id': true },
+          }),
+        /pg\.no_column/,
+      );
+    }
+  });
+
   test('lookup_known_column', () => {
     const options = { schema: { types: { name: 'text' } } };
     expectSql(lookup('name', options), sql`"name"`);

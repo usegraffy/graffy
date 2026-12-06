@@ -170,4 +170,28 @@ describe('select_sql', () => {
       /pg\.no_column unknown/,
     );
   });
+
+  test('selectByArgs_projection_unknown_column_throws', () => {
+    const arg = { $all: true };
+    const options = {
+      table: 'user',
+      prefix: ['user'],
+      idCol: 'id',
+      verCol: 'version',
+      schema: { types: { id: 'text', name: 'text' } },
+      verDefault: 'current_timestamp',
+    };
+    assert.throws(
+      () =>
+        selectByArgs(
+          arg,
+          {
+            id: true,
+            'name", (SELECT "secret" FROM "other" LIMIT 1) AS "name': true,
+          },
+          options,
+        ),
+      /pg\.no_column/,
+    );
+  });
 });
