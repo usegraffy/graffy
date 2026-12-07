@@ -6,7 +6,7 @@ import { promisify } from 'node:util';
 
 const execFile = promisify(cExecFile);
 
-const base = join(fileURLToPath(import.meta.url), '..', '..');
+export const base = join(fileURLToPath(import.meta.url), '..', '..');
 export const read = (...args) =>
   JSON.parse(readFileSync(join(base, ...args)).toString());
 
