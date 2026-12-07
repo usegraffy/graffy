@@ -22,7 +22,7 @@ store.use(path, pg(options));
 - `verCol`: the name of the column to store the Graffy version number. This column must exist, and must have a `DEFAULT` SQL expression defined - this expression is evaluated to calculate the version number. Graffy versions must monotonically increase, so this expression is typically based on `CURRENT_TIMESTAMP`.
 - `joins`: other tables that have foreign keys referencing the ID column in this table, where we want to filter this table using columns of that other table via a "join". The value is a map of join names to join options.
   - join names are the names used to refer to joined tables in filter expressions. Typically, these are the names of those tables.
-  - join options are objects with optional properties `table`, `idCol`, `refCol` and `verCol`. `refCol` is the name of the column in the join table that references this one. 
+  - join options are objects with optional properties `table`, `idCol`, `refCol` and `verCol`. `refCol` is the name of the column in the join table that references this one.
 - `connection`: a [pg](https://github.com/brianc/node-postgres) Client or Pool object (recommended), or the arguments for constructing a new Pool object. Optional.
 
 ### Database connection
@@ -47,13 +47,13 @@ Query filters are JSON-based, somewhat like MongoDB.
 4. Values are JSON values.
 5. Multiple properties in an object are combined with `AND`. Items in an arrays are combined with `OR`.
 6. The supported operators are:
-    - `$eq`: optional in most cases.
-    - `$lt`, `$lte`, `$gt`, `$gte`: Ranges
-    - `$re`, `$ire`: Regex match (case sensitive and insensitive versions)
-    - `$text`: Full text search, always case insensitive
-    - `$not`: Modifies other filters or inverts a condition
-    - `$and`, `$or`: Combines conditions; optional in most cases
-    - `$all`, `$has`, `$any`: Apply conditions to the elements of a collection (list or map)
+   - `$eq`: optional in most cases.
+   - `$lt`, `$lte`, `$gt`, `$gte`: Ranges
+   - `$re`, `$ire`: Regex match (case sensitive and insensitive versions)
+   - `$text`: Full text search, always case insensitive
+   - `$not`: Modifies other filters or inverts a condition
+   - `$and`, `$or`: Combines conditions; optional in most cases
+   - `$all`, `$has`, `$any`: Apply conditions to the elements of a collection (list or map)
 
 #### Basic
 
@@ -61,11 +61,11 @@ Query filters are JSON-based, somewhat like MongoDB.
 2. `{ foo: { $gt: 5, $lt: 6 } }` becomes `foo > 5 AND foo < 6`.
 3. `{ foo: { $ire: '^wor.*' } }` becomes `foo ~* "^wor.*"`.
 4. `{ foo: { $text: 'potatoes' } }` becomes `foo @@ websearch_to_tsquery('potatoes')`.
-For this to work, `foo` must be a TSVector column.
+   For this to work, `foo` must be a TSVector column.
 
 #### Or
 
-1. `{ foo: [5, 6] }` means *foo equals 5 or foo equals 6*, and the compiler is smart enough to simplify this to `foo IN (5, 6)`. There is no separate $in.
+1. `{ foo: [5, 6] }` means _foo equals 5 or foo equals 6_, and the compiler is smart enough to simplify this to `foo IN (5, 6)`. There is no separate $in.
 2. `{ foo: [ 5, { $gt: 6 } ] }` becomes `foo = 5 OR foo > 6`
 3. `[ { foo: 6 }, { bar: 7 } ]` becomes `foo = 6 OR bar = 7`
 
@@ -78,31 +78,32 @@ For this to work, `foo` must be a TSVector column.
 #### Logic
 
 1. By default, objects mean `AND` and arrays mean `OR`:
-`[ { foo: 5, bar: 6 }, { baz: 7, qux: 4 } ]` becomes
-`(foo = 5 AND bar = 6) OR (baz = 7 AND qux = 4)`
+   `[ { foo: 5, bar: 6 }, { baz: 7, qux: 4 } ]` becomes
+   `(foo = 5 AND bar = 6) OR (baz = 7 AND qux = 4)`
 2. Use `$and` and `$or` operators explicitly to use any structure in either context:
-    
-    `{ $and: [ { $or: { foo: 5, bar: 6 } }, { $or: { baz: 7, qux: 4 } } ] }` becomes
-    `(foo = 5 OR bar = 6) AND (baz = 7 OR qux = 4)`.
+
+   `{ $and: [ { $or: { foo: 5, bar: 6 } }, { $or: { baz: 7, qux: 4 } } ] }` becomes
+   `(foo = 5 OR bar = 6) AND (baz = 7 OR qux = 4)`.
 
 #### Contains and Contained by
 
 1. `{ tags: { $cts: ['foo', 'bar'] } }` becomes `tags @> '{"foo","bar"}'`.
-Tags must contain both *foo* and *bar*. Note that the array of conditions here does not have `OR` semantics.
+   Tags must contain both _foo_ and _bar_. Note that the array of conditions here does not have `OR` semantics.
 2. `{ tags: { $ctd: ['foo', 'bar', 'baz'] } }` becomes `tags <@ '{"foo","bar","baz"}'`.
-Every tag must be one of *foo*, *bar* or *baz*.
+   Every tag must be one of _foo_, _bar_ or _baz_.
 
 #### Joins
+
 1. `joinName: { ...expression }`,
 
 #### Notes
 
 1. We drop several MongoDB operators while retaining the capability:
-    - `$ne`: Use $not instead.
-    - `$in`: Use an array of values; it is a combination of implicit $or and $eq.
-    - `$nin`: Use $not and an array of values.
-    - `$exists`: Use `null` or `{ $not: null }`. Postgres does not distinguish between `undefined` and `null`, and neither does Graffy (in this context at least; it's complicated.)
-2. Graffy `$has` is equivalent to MongoDB `$all` (each of the provided conditions is met by  at least one element in the array). Graffy `$all` (every element of the array meets a condition) has no direct MongoDB equivalent, but can be expressed as `{ $not: { $elemMatch: { $not: (cond) } } }`
+   - `$ne`: Use $not instead.
+   - `$in`: Use an array of values; it is a combination of implicit $or and $eq.
+   - `$nin`: Use $not and an array of values.
+   - `$exists`: Use `null` or `{ $not: null }`. Postgres does not distinguish between `undefined` and `null`, and neither does Graffy (in this context at least; it's complicated.)
+2. Graffy `$has` is equivalent to MongoDB `$all` (each of the provided conditions is met by at least one element in the array). Graffy `$all` (every element of the array meets a condition) has no direct MongoDB equivalent, but can be expressed as `{ $not: { $elemMatch: { $not: (cond) } } }`
 3. Graffy has a separate operator for case-insensitive regex, and configures the text search locale in the database object rather than the query. This makes MongoDB's regex `$options`, full text `$language` etc. unnecessary.
 4. Graffy does not have equivalents for MongoDB operators `$type`, `$expr`, `$jsonSchema`, `$where`, `$mod`, `$size` and the geospatial operators.
 
@@ -143,10 +144,12 @@ Note how the field to sum is specified; this way, multiple fields may be specifi
 As always, the result will mirror the query:
 
 ```js
-books: [{
-  $key: { $group: true },
-  $sum: { copiesSold: 12345 }
-}]
+books: [
+  {
+    $key: { $group: true },
+    $sum: { copiesSold: 12345 },
+  },
+];
 ```
 
 #### With Group By

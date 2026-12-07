@@ -26,4 +26,3 @@ An HTTP connection is used if the URL begins with `http(s)://`, and a Websocket 
 If using a WebSocket connection, Graffy client creates a `connection: { status: boolean }` node in the store. The location of this node can be controlled by the `connInfoPath` option. Reading from or watching this node provides information about the current connection status. The application may explicitly tear-down or re-establish connections by writing `false` or `true` to it, respectively.
 
 See [Graffy documentation](https://graffy.org#/GraffyClient) for more.
-

@@ -18,10 +18,14 @@ const store = new Graffy();
 store.use(new GraffyClient('/api'));
 
 const query = {
-  posts: [{ last: 10 }, { // Pagination parameters
-    title: true,
-    author: { name: true }
-  }]
+  posts: [
+    { last: 10 },
+    {
+      // Pagination parameters
+      title: true,
+      author: { name: true },
+    },
+  ],
 };
 
 for await (const state of store.watch(query)) {
@@ -59,7 +63,7 @@ All the Graffy packages are published under the [@graffy scope](https://www.npmj
 | react    | React container and hooks API       |
 | stream   | Utility for making AsyncIterables   |
 | testing  | Testing and debugging utilities     |
-| graphql  | Translate GraphQL to Graffy      |
+| graphql  | Translate GraphQL to Graffy         |
 | schema   | ⌛ Validation, introspection API    |
 | viewer   | ⌛ Schema introspection client      |
 | auth     | ⌛ Authentication and authorization |
@@ -72,12 +76,12 @@ All the Graffy packages are published under the [@graffy scope](https://www.npmj
 ## Capabilities
 
 |                    | Graffy | GraphQL | Falcor | Description                                              |
-| ------------------ | :--: | :-----: | :----: | -------------------------------------------------------- |
-| Narrow queries     |  ✅  |   ✅    |   ✅   | Queries specify required fields; Allows API evolution    |
-| Deep queries       |  ✅  |   ✅    |   ✅   | Queries can expand nested resources; Reduces round-trips |
-| Live queries       |  ✅  |   ❌    |   ❌   | Push changes to query results in real time               |
-| Pagination cursors |  ✅  |   ✅    |   ❌   | Enables efficient pagination on the server               |
-| Parameters         |  ✅  |   ✅    |   ❌   | Custom filtering criteria, etc.                          |
-| Caching pages      |  ✅  |   ❌    |   ✅   | Cache result of paginated queries                        |
-| Atomic writes      |  ✅  |   ❌    |   ✅   | Writes that trigger accurate cache invalidation          |
-| Non-data endpoints |  ✅  |   ✅    |   ❌   | Mutations, subscriptions, cross-resource search          |
+| ------------------ | :----: | :-----: | :----: | -------------------------------------------------------- |
+| Narrow queries     |   ✅   |   ✅    |   ✅   | Queries specify required fields; Allows API evolution    |
+| Deep queries       |   ✅   |   ✅    |   ✅   | Queries can expand nested resources; Reduces round-trips |
+| Live queries       |   ✅   |   ❌    |   ❌   | Push changes to query results in real time               |
+| Pagination cursors |   ✅   |   ✅    |   ❌   | Enables efficient pagination on the server               |
+| Parameters         |   ✅   |   ✅    |   ❌   | Custom filtering criteria, etc.                          |
+| Caching pages      |   ✅   |   ❌    |   ✅   | Cache result of paginated queries                        |
+| Atomic writes      |   ✅   |   ❌    |   ✅   | Writes that trigger accurate cache invalidation          |
+| Non-data endpoints |   ✅   |   ✅    |   ❌   | Mutations, subscriptions, cross-resource search          |

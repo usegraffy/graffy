@@ -16,10 +16,12 @@ import Graffy from '@graffy/core';
 import link from '@graffy/link';
 
 const store = new Graffy();
-store.use(link({
+store.use(
+  link({
     'posts.$key.author': ['users', '$$posts.$key.authorId'],
-    'users.$key.posts': ['posts', { $all: true, authorId: '$$users.$key.id' }]
-}));
+    'users.$key.posts': ['posts', { $all: true, authorId: '$$users.$key.id' }],
+  }),
+);
 
 // Add downstream providers to the store
 ```

@@ -6,7 +6,7 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
       "performance": {
         "noDelete": "off"
       },
@@ -30,6 +30,11 @@
     "indentStyle": "space"
   },
   "javascript": {
+    "formatter": {
+      "quoteStyle": "single"
+    }
+  },
+  "yaml": {
     "formatter": {
       "quoteStyle": "single"
     }

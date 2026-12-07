@@ -34,7 +34,7 @@
   },
   "homepage": "https://graffy.org",
   "devDependencies": {
-    "@biomejs/biome": "^2.4.15",
+    "@biomejs/biome": "^2.6.10",
     "@clickhouse/client": "^1.18.5",
     "@faker-js/faker": "^10.4.0",
     "@playwright/test": "^1.60.0",
@@ -46,7 +46,7 @@
     "debug": "^4.4.3",
     "express": "^5.2.1",
     "jsdom": "^29.1.1",
-    "knip": "^6.14.1",
+    "knip": "^6.53.0",
     "lodash": "^4.18.1",
     "merge-async-iterators": "^0.2.1",
     "nanoid": "^5.1.11",
