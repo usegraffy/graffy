@@ -36,9 +36,9 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
     "@clickhouse/client": "^1.18.5",
-    "@faker-js/faker": "^10.4.0",
-    "@playwright/test": "^1.60.0",
-    "@testing-library/react": "^16.3.2",
+    "@faker-js/faker": "^10.6.0",
+    "@playwright/test": "^1.65.2",
+    "@testing-library/react": "^16.3.3",
     "@types/debug": "^4.1.13",
     "@types/pg": "^8.20.0",
     "@types/react": "^19.2.14",
