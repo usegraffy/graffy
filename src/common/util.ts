@@ -49,7 +49,7 @@ export function clone(obj) {
 }
 
 export function cmp(a, b) {
-  const l = a.length < b.length ? a.length : b.length;
+  const l = Math.min(a.length, b.length);
   for (let i = 0; i < l; i++) {
     if (a[i] < b[i]) return -1;
     if (a[i] > b[i]) return 1;

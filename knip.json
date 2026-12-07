@@ -1,15 +1,13 @@
 {
   "workspaces": {
     "src/example": {
-      "entry": ["server.ts", "example.tsx"],
-      "project": ["**/*.{ts,tsx}"]
+      "entry": ["example.tsx"],
+      "project": ["**/*.{ts,tsx}"],
+      "ignoreDependencies": ["@graffy/.*"]
     },
     "src/*": {
-      "project": ["**/*.ts"]
-    },
-    "scripts": {
-      "entry": ["package.js"],
-      "project": ["**/*.js"]
+      "project": ["**/*.ts"],
+      "ignoreDependencies": ["@graffy/.*"]
     }
   }
 }
