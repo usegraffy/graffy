@@ -1,6 +1,6 @@
 {
   "name": "graffy-project",
-  "version": "0.19.8",
+  "version": "0.19.9",
   "description": "Graffy Project",
   "type": "module",
   "private": true,
