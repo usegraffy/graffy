@@ -1,9 +1,18 @@
+import { execFile as cExecFile } from 'node:child_process';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
-import { builtinModules } from 'node:module';
-import { /* dirname, */ join /*, relative*/ } from 'node:path';
-import ts from 'typescript';
+import { builtinModules, createRequire } from 'node:module';
+import { dirname, isAbsolute, join } from 'node:path';
+import { promisify } from 'node:util';
 import { depVersions, peerDepVersions, use } from './deps.js';
-import { dst, ownPattern, read, src } from './utils.js';
+import { base, dst, ownPattern, read, src } from './utils.js';
+
+const execFile = promisify(cExecFile);
+// typescript's exports map doesn't expose bin/tsc; locate it via package.json.
+const tscPath = join(
+  dirname(createRequire(import.meta.url).resolve('typescript/package.json')),
+  'bin',
+  'tsc',
+);
 
 const depPattern = /^[^@][^/]*|^@[^/]*\/[^/]*/;
 // Matches bare-specifier `from 'pkg'` and `import 'pkg'` (excludes relative/node: paths)
@@ -24,48 +33,52 @@ export default async function build(name, version) {
     return false;
   }
 
-  // ESM compilation with declarations.
-  // preserveSymlinks: true keeps workspace @graffy/* paths as node_modules/...
+  // ESM compilation with declarations. TypeScript 7 has no stable JS API, so
+  // run the tsc CLI. --ignoreConfig: compile only this package's entry point
+  // with the options below, not the root tsconfig.json.
+  // --preserveSymlinks keeps workspace @graffy/* paths as node_modules/...
   // paths, preventing tsc from emitting their source files into this package's
   // output directory.
-  const esmOptions = {
-    target: ts.ScriptTarget.ES2022,
-    module: ts.ModuleKind.NodeNext,
-    moduleResolution: ts.ModuleResolutionKind.NodeNext,
-    rewriteRelativeImportExtensions: true,
-    preserveSymlinks: true,
-    jsx: ts.JsxEmit.ReactJSX,
-    declaration: true,
-    skipLibCheck: true,
-    strict: false,
-    esModuleInterop: true,
-    noEmitOnError: false,
-    types: ['node'],
-    outDir: dst(name),
-  };
+  const output = await tsc([
+    '--ignoreConfig',
+    src(name, 'index.ts'),
+    ...['--target', 'es2022'],
+    ...['--module', 'nodenext'],
+    ...['--moduleResolution', 'nodenext'],
+    '--rewriteRelativeImportExtensions',
+    '--preserveSymlinks',
+    ...['--jsx', 'react-jsx'],
+    '--declaration',
+    '--skipLibCheck',
+    ...['--strict', 'false'],
+    '--esModuleInterop',
+    ...['--noEmitOnError', 'false'],
+    ...['--types', 'node'],
+    ...['--pretty', 'false'],
+    '--listFiles',
+    ...['--outDir', dst(name)],
+  ]);
 
-  const esmProgram = ts.createProgram([src(name, 'index.ts')], esmOptions);
-  const { diagnostics: esmDiags } = esmProgram.emit();
-  reportDiags(name, [...ts.getPreEmitDiagnostics(esmProgram), ...esmDiags]);
+  // --listFiles prints absolute paths, one per line; everything else is
+  // diagnostics.
+  const pkgSrcPrefix = `${src(name)}/`;
+  const lines = output.split('\n');
+  const pkgSourceFiles = lines.filter(
+    (line) =>
+      line.startsWith(pkgSrcPrefix) &&
+      /\.tsx?$/.test(line) &&
+      !line.endsWith('.d.ts'),
+  );
+  reportDiags(
+    name,
+    lines.filter((line) => line.trim() && !isAbsolute(line)),
+  );
 
   // tsc does not rewrite .ts→.js in .d.ts files when rewriteRelativeImportExtensions
   // is set; fix that manually.
   await fixDtsExtensions(dst(name));
 
-  // CJS: transpile each source file in this package individually.
-  // ts.transpileModule avoids the moduleResolution: Bundler + CommonJS conflict.
-
-  const pkgSrcPrefix = `${src(name)}/`;
-  const pkgSourceFiles = esmProgram
-    .getSourceFiles()
-    .filter(
-      (sf) =>
-        !sf.isDeclarationFile &&
-        sf.fileName.startsWith(pkgSrcPrefix) &&
-        /\.tsx?$/.test(sf.fileName),
-    );
-
-  const imports = scanImports(pkgSourceFiles);
+  const imports = await scanImports(pkgSourceFiles);
   await writePackageJson(name, packageName, description, version, imports);
 
   console.log(`INFO [${name}] built`);
@@ -89,25 +102,46 @@ async function fixDtsExtensions(dir) {
   }
 }
 
-function reportDiags(name, diags) {
-  const host = ts.createCompilerHost({});
+async function tsc(args) {
+  try {
+    const { stdout } = await execFile(process.execPath, [tscPath, ...args], {
+      cwd: base,
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    return stdout;
+  } catch (error) {
+    // tsc exits non-zero when there are diagnostics, but still emits
+    // (noEmitOnError: false). Report those; rethrow anything else.
+    if (typeof error.stdout === 'string' && error.stdout) return error.stdout;
+    throw error;
+  }
+}
+
+function reportDiags(name, lines) {
+  // Group continuation lines (indented) with the diagnostic they belong to.
+  const diags = [];
+  for (const line of lines) {
+    if (/^\s/.test(line) && diags.length) {
+      diags[diags.length - 1] += `\n${line}`;
+    } else {
+      diags.push(line);
+    }
+  }
   for (const diag of diags) {
     // Skip errors from node_modules (cross-package implicit-any noise)
-    const file = diag.file?.fileName ?? '';
-    if (file.includes('/node_modules/')) continue;
-    const msg = ts.formatDiagnostic(diag, host).trim();
-    if (diag.category === ts.DiagnosticCategory.Error) {
-      console.error(`ERR  [${name}] ${msg}`);
+    if (/(^|\/)node_modules\//.test(diag.split('(')[0])) continue;
+    if (/: error TS\d+:/.test(diag)) {
+      console.error(`ERR  [${name}] ${diag}`);
     } else {
-      console.warn(`WARN [${name}] ${msg}`);
+      console.warn(`WARN [${name}] ${diag}`);
     }
   }
 }
 
-function scanImports(sourceFiles) {
+async function scanImports(sourceFiles) {
   const imports = {};
-  for (const sf of sourceFiles) {
-    const content = sf.getFullText();
+  for (const file of sourceFiles) {
+    const content = await readFile(file, 'utf8');
     importRe.lastIndex = 0;
     let match;
     // biome-ignore lint/suspicious/noAssignInExpressions: This is much more concise than the alternative

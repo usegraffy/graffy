@@ -6,7 +6,7 @@ const wsClient =
   (
     url,
     {
-      getOptions = (..._) => false,
+      getOptions = (..._: any[]): any => false,
       watch = undefined,
       connInfoPath = 'connection',
     } = {},
