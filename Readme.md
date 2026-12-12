@@ -69,7 +69,7 @@ All the Graffy packages are published under the [@graffy scope](https://www.npmj
 | auth     | ⌛ Authentication and authorization |
 | limit    | ⌛ Resource consumption accounting  |
 | mysql    | ⌛ Data source connector            |
-| postgres | ⌛ Data source connector            |
+| postgres |  Data source connector              |
 
 ⌛ = On the roadmap.
 
